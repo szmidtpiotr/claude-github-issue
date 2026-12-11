@@ -164,5 +164,5 @@ Fallback: heuristic scoring if no API key (always works, no setup)
 
 ## Skill auto-install
 
-On first mount, the plugin copies `skill/SKILL.md` to `~/.claude/skills/github-task/SKILL.md`.  
+On every start, the plugin copies `skill/SKILL.md` to `~/.claude/skills/github-task/SKILL.md` whenever the two differ, overwriting edits made there. On `.19` that path is a symlink into `ClaudeCode-Tools/Skills/github-task/`, so **edit the skill here, in `skill/SKILL.md`**, and copy it to ClaudeCode-Tools in the same change.  
 This makes `/github-task` available in every Claude Code session.
