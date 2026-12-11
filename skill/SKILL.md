@@ -9,15 +9,11 @@ Read and manage GitHub Issues directly via the GitHub API using the project's st
 
 ## Setup — read config
 
-First, find and read `.GitHubBoard/github-sync.json` in the current project:
+The config is `.GitHubBoard/github-sync.json` in the current project (if it is not there:
+`find . -name "github-sync.json" -path "*GitHubBoard*" | head -1`). It holds `token`, `owner`, `repo`,
+and the optional `labels` (project filter). If token/owner/repo are missing → tell user to configure in the GitHub Issues Board tab (click the ⚙ gear icon).
 
-```bash
-cat .GitHubBoard/github-sync.json 2>/dev/null || find . -name "github-sync.json" -path "*GitHubBoard*" 2>/dev/null | head -1 | xargs cat
-```
-
-Extract: `token`, `owner`, `repo`, and the optional `labels` (project filter). If token/owner/repo are missing → tell user to configure in the GitHub Issues Board tab (click the ⚙ gear icon).
-
-**Never print the token** (no `cat` of the whole file in output shown to the user, no echoing `$TOKEN`). Read the fields with a script instead:
+**Never print the token** (never `cat` the file, never echo `$TOKEN`). Read single fields with a script:
 
 ```bash
 CFG=.GitHubBoard/github-sync.json
@@ -58,9 +54,8 @@ When `PROJECT_LABELS` is non-empty, EVERY operation is scoped to the project:
 
 Set shell variables:
 ```bash
-TOKEN="<token from config>"
-OWNER="<owner>"
-REPO="<repo>"
+CFG=.GitHubBoard/github-sync.json   # OWNER and REPO come from the setup block above
+TOKEN=$(python3 -c "import json;print(json.load(open('$CFG'))['token'])")   # into a variable, never shown
 BASE="https://api.github.com"
 AUTH="-H \"Authorization: Bearer $TOKEN\" -H \"Accept: application/vnd.github+json\" -H \"X-GitHub-Api-Version: 2022-11-28\""
 ```
@@ -69,13 +64,13 @@ AUTH="-H \"Authorization: Bearer $TOKEN\" -H \"Accept: application/vnd.github+js
 
 | Column      | GitHub state | Labels to ADD              | Labels to REMOVE (status labels) |
 |-------------|-------------|----------------------------|----------------------------------|
-| to-do       | open        | *(none)*                   | in-progress, review, blocked, need-testing |
-| in-progress | open        | in-progress                | review, blocked, need-testing    |
-| review      | open        | review, need-testing       | in-progress, blocked             |
-| blocked     | open        | blocked                    | in-progress, review, need-testing |
+| to-do       | open        | *(none)*                   | in-progress, review, blocked, needs-testing |
+| in-progress | open        | in-progress                | review, blocked, needs-testing    |
+| review      | open        | review, needs-testing       | in-progress, blocked             |
+| blocked     | open        | blocked                    | in-progress, review, needs-testing |
 | done        | **closed**  | *(none)*                   | *(close the issue)*              |
 
-Status labels (never show in visible label list): `in-progress`, `review`, `blocked`, `need-testing`
+Status labels (never show in visible label list): `in-progress`, `review`, `blocked`, `needs-testing`
 
 ## Operations
 
@@ -89,7 +84,7 @@ curl -s $AUTH "$BASE/repos/$OWNER/$REPO/issues?state=open&per_page=100"
 Filter by column:
 - **to-do**: open issues with NO status labels
 - **in-progress**: has label `in-progress`
-- **review / need-testing**: has label `review` or `need-testing`
+- **review / needs-testing**: has label `review` or `needs-testing`
 - **blocked**: has label `blocked`
 
 Show as a numbered list: `#123 [priority] Title — assignee`
@@ -135,9 +130,9 @@ Include context from the user's update — what changed, what was done, what's n
 
 - **No confirmation needed** for status moves — execute directly and report what was done
 - **Do confirm** before closing (done) if the issue has open sub-tasks or the user seems unsure
-- When moving to **review**: always add BOTH `review` AND `need-testing` labels
+- When moving to **review**: always add BOTH `review` AND `needs-testing` labels
 - When moving to **done**: close the issue (state=closed), do NOT add any labels
-- When user asks "what needs testing" → list issues with `need-testing` label
+- When user asks "what needs testing" → list issues with `needs-testing` label
 - When user asks "what's blocking" → list issues with `blocked` label
 - When user asks "what's to do" or "sprawdź taski" → list to-do column
 - When user asks to **update** a task with a message → post a comment with that message, then confirm
@@ -147,7 +142,7 @@ Include context from the user's update — what changed, what was done, what's n
 ```
 ✓ #123 — "Issue title"
   Status: in-progress → review
-  Labels added: review, need-testing
+  Labels added: review, needs-testing
   Labels removed: in-progress
 ```
 
